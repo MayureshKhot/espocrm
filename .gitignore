@@ -1,0 +1,13 @@
+# Environment secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# EspoCRM runtime data (managed via Docker volume)
+/data/

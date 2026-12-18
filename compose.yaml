@@ -1,0 +1,54 @@
+services:
+  espocrm-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${ESPOCRM_DATABASE_NAME}
+      POSTGRES_USER: ${ESPOCRM_DATABASE_USER}
+      POSTGRES_PASSWORD: ${ESPOCRM_DATABASE_PASSWORD}
+    volumes:
+      - espocrm_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ESPOCRM_DATABASE_USER} -d ${ESPOCRM_DATABASE_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  espocrm:
+    image: espocrm/espocrm:latest
+    restart: unless-stopped
+    depends_on:
+      espocrm-db:
+        condition: service_healthy
+    ports:
+      - "${ESPOCRM_PORT:-8080}:80"
+    environment:
+      ESPOCRM_DATABASE_PLATFORM: Postgresql
+      ESPOCRM_DATABASE_HOST: espocrm-db
+      ESPOCRM_DATABASE_PORT: "5432"
+      ESPOCRM_DATABASE_NAME: ${ESPOCRM_DATABASE_NAME}
+      ESPOCRM_DATABASE_USER: ${ESPOCRM_DATABASE_USER}
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DATABASE_PASSWORD}
+      ESPOCRM_ADMIN_USERNAME: ${ESPOCRM_ADMIN_USERNAME}
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
+      ESPOCRM_SITE_URL: ${ESPOCRM_SITE_URL}
+    volumes:
+      - ./custom:/var/www/html/custom
+      - ./client/custom:/var/www/html/client/custom
+      - espocrm_data:/var/www/html/data
+
+  espocrm-daemon:
+    image: espocrm/espocrm:latest
+    restart: unless-stopped
+    entrypoint: docker-daemon.sh
+    depends_on:
+      - espocrm
+    volumes:
+      - ./custom:/var/www/html/custom
+      - ./client/custom:/var/www/html/client/custom
+      - espocrm_data:/var/www/html/data
+
+volumes:
+  espocrm_db_data:
+  espocrm_data:
